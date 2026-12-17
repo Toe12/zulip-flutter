@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../generated/l10n/zulip_localizations.dart';
 import 'binding.dart';
+import 'companies.dart';
 import 'database.dart';
 import 'narrow.dart';
 import 'store.dart';
@@ -239,6 +240,12 @@ enum IntGlobalSetting {
   /// check for the availability of the account that corresponds to this id.
   lastVisitedAccountId,
 
+  /// The [Company.id] of the company the user set as their default
+  /// in the company picker on the login screen.
+  ///
+  /// See [GlobalSettingsStore.defaultCompany].
+  defaultCompanyId,
+
   // Former settings which might exist in the database,
   // whose names should therefore not be reused:
   // (this list is empty so far)
@@ -471,5 +478,24 @@ class GlobalSettingsStore extends ChangeNotifier {
       _intData[setting] = value;
     }
     notifyListeners();
+  }
+
+  /// The company the user set as their default in the company picker, if any.
+  ///
+  /// When this is set, the app goes straight to this company's login
+  /// instead of showing the company picker,
+  /// at launch with no accounts and after the user logs out.
+  Company? get defaultCompany {
+    final id = getInt(IntGlobalSetting.defaultCompanyId);
+    if (id == null) return null;
+    // (Null if the company has since been dropped from [kCompanies].)
+    return companyById(id);
+  }
+
+  /// Set or clear the user's default company.
+  ///
+  /// See [defaultCompany].
+  Future<void> setDefaultCompany(Company? company) {
+    return setInt(IntGlobalSetting.defaultCompanyId, company?.id);
   }
 }

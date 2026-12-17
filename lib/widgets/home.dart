@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import '../api/core.dart';
 import '../api/model/model.dart';
 import '../generated/l10n/zulip_localizations.dart';
+import '../model/actions.dart';
 import '../model/narrow.dart';
 import 'about_zulip.dart';
 import 'action_sheet.dart';
@@ -29,6 +30,7 @@ import 'subscription_list.dart';
 import 'text.dart';
 import 'theme.dart';
 import 'counter_badge.dart';
+import 'dialog.dart';
 import 'user.dart';
 
 enum _HomePageTab {
@@ -314,7 +316,8 @@ class _NavigationBarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final designVariables = DesignVariables.of(context);
-    final color = selected ? designVariables.iconSelected : designVariables.icon;
+    // TODO(design) is this the right variable for an unselected tab?
+    final color = selected ? designVariables.icon : designVariables.contextMenuItemMeta;
 
     Widget result = AnimatedScaleOnPress(
       scaleEnd: 0.875,
@@ -336,11 +339,21 @@ class _NavigationBarButton extends StatelessWidget {
               spacing: 3,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 24, color: color),
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    shape: const StadiumBorder(),
+                    color: selected
+                      ? designVariables.icon.withValues(alpha: 0.14)
+                      : Colors.transparent),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+                    child: Icon(icon, size: 24, color: color))),
                 Flexible(
                   child: Text(
                     label,
-                    style: TextStyle(fontSize: 12, color: color, height: 12 / 12),
+                    style: TextStyle(fontSize: 12, color: color, height: 12 / 12)
+                      .merge(weightVariableTextStyle(context,
+                        wght: selected ? 600 : 400)),
                     textAlign: TextAlign.center,
                     textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5))),
               ])))));
@@ -420,6 +433,7 @@ class _MainMenu extends StatelessWidget {
       // const SizedBox(height: 8),
       const _AboutZulipButton(),
       // TODO(#1095): VersionInfo
+      const _LogOutButton(),
     ];
 
     return SafeArea(
@@ -857,6 +871,41 @@ class _AboutZulipButton extends MenuButton {
   @override
   void onPressed(BuildContext context) {
     Navigator.of(context).push(AboutZulipPage.buildRoute(context));
+  }
+}
+
+class _LogOutButton extends MenuButton {
+  const _LogOutButton();
+
+  @override
+  IconData get icon => Icons.logout;
+
+  @override
+  String label(ZulipLocalizations zulipLocalizations) {
+    return zulipLocalizations.mainMenuLogOut;
+  }
+
+  @override
+  void onPressed(BuildContext context) async {
+    final zulipLocalizations = ZulipLocalizations.of(context);
+    final globalStore = GlobalStoreWidget.of(context);
+    final accountId = PerAccountStoreWidget.accountIdOf(context);
+    // The main menu is already closing, so show the dialog from the
+    // navigator's context, which outlives it.
+    final navigatorContext = Navigator.of(context).context;
+
+    final dialog = showSuggestedActionDialog(context: navigatorContext,
+      title: zulipLocalizations.logOutConfirmationDialogTitle,
+      message: zulipLocalizations.logOutConfirmationDialogMessage,
+      destructiveActionButton: true,
+      actionButtonText: zulipLocalizations.logOutConfirmationDialogConfirmButton);
+    if (await dialog.result != true) return;
+
+    // The account's routes then remove themselves; if that leaves
+    // no routes, the app shows the company picker or the choose-account page.
+    // See [ChooseAccountPage.buildNoCurrentAccountRoute].
+    // TODO error handling if db write fails?
+    unawaited(logOutAccount(globalStore, accountId));
   }
 }
 

@@ -14,11 +14,13 @@ import '../api/route/users.dart';
 import '../generated/l10n/zulip_localizations.dart';
 import '../log.dart';
 import '../model/binding.dart';
+import '../model/companies.dart';
 import '../model/server_support.dart';
 import '../model/store.dart';
 import 'dialog.dart';
 import 'home.dart';
 import 'input.dart';
+import 'logo.dart';
 import 'page.dart';
 import 'store.dart';
 import 'text.dart';
@@ -110,12 +112,24 @@ class ServerUrlTextEditingController extends TextEditingController {
   }
 }
 
+/// The company picker: the first page of the login sequence.
+///
+/// The user picks their company from [kCompanies],
+/// or picks "Other" and enters a Zulip server URL by hand.
 class AddAccountPage extends StatefulWidget {
-  const AddAccountPage({super.key});
+  const AddAccountPage({super.key, this.continueToDefaultCompany = false});
 
-  static Route<void> buildRoute() {
-    return _LoginSequenceRoute(page: const AddAccountPage());
+  /// A route for the company picker.
+  ///
+  /// If [continueToDefaultCompany] is true and the user has set
+  /// a default company, the page goes straight on to that company's login,
+  /// leaving the picker underneath for the user to come back to.
+  static Route<void> buildRoute({bool continueToDefaultCompany = false}) {
+    return _LoginSequenceRoute(
+      page: AddAccountPage(continueToDefaultCompany: continueToDefaultCompany));
   }
+
+  final bool continueToDefaultCompany;
 
   /// The hint text to show in the "Zulip server URL" input.
   ///
@@ -138,6 +152,10 @@ class AddAccountPage extends StatefulWidget {
 class _AddAccountPageState extends State<AddAccountPage> {
   bool _inProgress = false;
 
+  /// The company picked in the dropdown, or null for "Other".
+  Company? _company;
+  bool _initializedCompany = false;
+
   final ServerUrlTextEditingController _controller = ServerUrlTextEditingController();
   late ServerUrlParseResult _parseResult;
 
@@ -155,12 +173,34 @@ class _AddAccountPageState extends State<AddAccountPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initializedCompany) return;
+    _initializedCompany = true;
+
+    final defaultCompany = GlobalStoreWidget.settingsOf(context).defaultCompany;
+    _company = defaultCompany ?? kCompanies.firstOrNull;
+    if (widget.continueToDefaultCompany && defaultCompany != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _submitUrl(context, defaultCompany.realmUrl);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
-  void _onSubmitted(BuildContext context) async {
+  void _onSubmitted(BuildContext context) {
+    final company = _company;
+    if (company != null) {
+      _submitUrl(context, company.realmUrl);
+      return;
+    }
+
     final zulipLocalizations = ZulipLocalizations.of(context);
     final url = _parseResult.url;
     final error = _parseResult.error;
@@ -170,8 +210,11 @@ class _AddAccountPageState extends State<AddAccountPage> {
         message: error.message(zulipLocalizations));
       return;
     }
-    assert(url != null);
+    _submitUrl(context, url!);
+  }
 
+  void _submitUrl(BuildContext context, Uri url) async {
+    final zulipLocalizations = ZulipLocalizations.of(context);
     setState(() {
       _inProgress = true;
     });
@@ -179,7 +222,7 @@ class _AddAccountPageState extends State<AddAccountPage> {
       final GetServerSettingsResult serverSettings;
       try {
         final globalStore = GlobalStoreWidget.of(context);
-        serverSettings = await globalStore.fetchServerSettings(url!);
+        serverSettings = await globalStore.fetchServerSettings(url);
 
         final zulipVersionData = ZulipVersionData.fromServerSettings(serverSettings);
         if (zulipVersionData.isNotAllowed) {
@@ -213,10 +256,82 @@ class _AddAccountPageState extends State<AddAccountPage> {
       unawaited(Navigator.push(context,
         LoginPage.buildRoute(serverSettings: serverSettings)));
     } finally {
-      setState(() {
-        _inProgress = false;
-      });
+      if (mounted) {
+        setState(() {
+          _inProgress = false;
+        });
+      }
     }
+  }
+
+  /// The dropdown value for "Other", distinct from every [Company.id].
+  static const _otherCompanyValue = -1;
+
+  Widget _buildCompanyDropdown(BuildContext context) {
+    final zulipLocalizations = ZulipLocalizations.of(context);
+    final designVariables = DesignVariables.of(context);
+    return DropdownButtonFormField<int>(
+      initialValue: _company?.id ?? _otherCompanyValue,
+      isExpanded: true,
+      // Like [TextField], start from the theme's text style; a dropdown
+      // otherwise uses [style] alone, losing the app's font.
+      style: Theme.of(context).textTheme.bodyLarge!
+        .merge(filledInputTextStyle(designVariables)),
+      decoration: baseFilledInputDecoration(designVariables)
+        .copyWith(label: Text(zulipLocalizations.loginCompanyLabel)),
+      items: [
+        for (final company in kCompanies)
+          DropdownMenuItem(value: company.id, child: Text(company.name)),
+        DropdownMenuItem(value: _otherCompanyValue,
+          child: Text(zulipLocalizations.loginCompanyOther)),
+      ],
+      onChanged: _inProgress ? null : (value) {
+        setState(() {
+          _company = value == null ? null : companyById(value);
+        });
+      });
+  }
+
+  Widget _buildSetAsDefault(BuildContext context, Company company) {
+    final zulipLocalizations = ZulipLocalizations.of(context);
+    final globalSettings = GlobalStoreWidget.settingsOf(context);
+    return CheckboxListTile(
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      title: Text(zulipLocalizations.loginSetAsDefaultCompany),
+      value: globalSettings.defaultCompany?.id == company.id,
+      onChanged: (value) {
+        // TODO error handling if db write fails?
+        unawaited(globalSettings.setDefaultCompany(value == true ? company : null));
+      });
+  }
+
+  Widget _buildServerUrlInput(BuildContext context, {required String? errorText}) {
+    final zulipLocalizations = ZulipLocalizations.of(context);
+    final designVariables = DesignVariables.of(context);
+    // TODO(#109) Link to doc about what a "server URL" is and how to find it
+    // TODO(#111) Perhaps give tappable realm URL suggestions based on text typed so far
+    return TextField(
+      controller: _controller,
+      onSubmitted: (value) => _onSubmitted(context),
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      textInputAction: TextInputAction.go,
+      onEditingComplete: () {
+        // Repeat default implementation by clearing IME compose session…
+        _controller.clearComposing();
+        // …but leave out unfocusing the input in case more editing is needed.
+      },
+      style: filledInputTextStyle(designVariables),
+      decoration: baseFilledInputDecoration(designVariables)
+        .copyWith(
+          // TODO(#2183) follow design for label text
+          //   (or don't use it here?)
+          label: Text(zulipLocalizations.loginRealmUrlLabel),
+          errorText: errorText,
+          helperText: kLayoutPinningHelperText,
+          hintText: AddAccountPage._serverUrlHint,
+        ));
   }
 
   @override
@@ -224,7 +339,8 @@ class _AddAccountPageState extends State<AddAccountPage> {
     assert(!PerAccountStoreWidget.debugExistsOf(context));
     final zulipLocalizations = ZulipLocalizations.of(context);
     final designVariables = DesignVariables.of(context);
-    final error = _parseResult.error;
+    final company = _company;
+    final error = company == null ? _parseResult.error : null;
     final errorText = error == null || error.shouldDeferFeedback()
       ? null
       : error.message(zulipLocalizations);
@@ -238,39 +354,42 @@ class _AddAccountPageState extends State<AddAccountPage> {
       body: SafeArea(
         minimum: const EdgeInsets.all(8),
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              // TODO(#109) Link to doc about what a "server URL" is and how to find it
-              // TODO(#111) Perhaps give tappable realm URL suggestions based on text typed so far
-              TextField(
-                controller: _controller,
-                onSubmitted: (value) => _onSubmitted(context),
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                textInputAction: TextInputAction.go,
-                onEditingComplete: () {
-                  // Repeat default implementation by clearing IME compose session…
-                  _controller.clearComposing();
-                  // …but leave out unfocusing the input in case more editing is needed.
-                },
-                style: filledInputTextStyle(designVariables),
-                decoration: baseFilledInputDecoration(designVariables)
-                  .copyWith(
-                    // TODO(#2183) follow design for label text
-                    //   (or don't use it here?)
-                    label: Text(zulipLocalizations.loginRealmUrlLabel),
-                    errorText: errorText,
-                    helperText: kLayoutPinningHelperText,
-                    hintText: AddAccountPage._serverUrlHint,
-                  )),
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: !_inProgress && errorText == null
-                  ? () => _onSubmitted(context)
-                  : null,
-                child: Text(zulipLocalizations.dialogContinue)),
-            ])))));
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const BaseCommsLogo(size: 72),
+                const SizedBox(height: 16),
+                Text(zulipLocalizations.zulipAppTitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: designVariables.title,
+                    fontSize: 26,
+                    height: 32 / 26,
+                  ).merge(weightVariableTextStyle(context, wght: 700))),
+                const SizedBox(height: 4),
+                Text(zulipLocalizations.loginCompanyPrompt,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: designVariables.labelSearchPrompt,
+                    fontSize: 16,
+                    height: 22 / 16)),
+                const SizedBox(height: 28),
+                _buildCompanyDropdown(context),
+                const SizedBox(height: 8),
+                if (company != null)
+                  _buildSetAsDefault(context, company)
+                else
+                  _buildServerUrlInput(context, errorText: errorText),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: !_inProgress && errorText == null
+                      ? () => _onSubmitted(context)
+                      : null,
+                    child: Text(zulipLocalizations.dialogContinue))),
+              ]))))));
   }
 }
 

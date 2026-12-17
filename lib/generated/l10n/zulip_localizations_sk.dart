@@ -791,6 +791,18 @@ class ZulipLocalizationsSk extends ZulipLocalizations {
   String get loginRealmUrlLabel => 'Your BaseComms organization URL';
 
   @override
+  String get loginCompanyPrompt => 'Choose your company to sign in';
+
+  @override
+  String get loginCompanyLabel => 'Company';
+
+  @override
+  String get loginCompanyOther => 'Other';
+
+  @override
+  String get loginSetAsDefaultCompany => 'Set as default';
+
+  @override
   String get loginHidePassword => 'Skryť heslo';
 
   @override
@@ -1175,6 +1187,9 @@ class ZulipLocalizationsSk extends ZulipLocalizations {
 
   @override
   String get mainMenuMyProfile => 'Môj profil';
+
+  @override
+  String get mainMenuLogOut => 'Log out';
 
   @override
   String get topicsButtonTooltip => 'Topics';

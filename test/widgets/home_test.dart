@@ -19,6 +19,7 @@ import 'package:zulip/widgets/banner.dart';
 import 'package:zulip/widgets/home.dart';
 import 'package:zulip/widgets/icons.dart';
 import 'package:zulip/widgets/inbox.dart';
+import 'package:zulip/widgets/login.dart';
 import 'package:zulip/widgets/message_list.dart';
 import 'package:zulip/widgets/page.dart';
 import 'package:zulip/widgets/profile.dart';
@@ -35,6 +36,7 @@ import '../stdlib_checks.dart';
 import '../test_images.dart';
 import '../test_navigation.dart';
 import 'checks.dart';
+import 'dialog_checks.dart';
 import 'test_app.dart';
 
 void main () {
@@ -438,6 +440,77 @@ void main () {
       await tapButtonAndAwaitTransition(tester, find.byIcon(ZulipIcons.info));
       check(find.byType(AboutZulipPage)).findsOne();
       debugNetworkImageHttpClientProvider = null;
+    });
+  });
+
+  group('_LogOutButton', () {
+    Future<void> prepareApp(WidgetTester tester, {
+      List<Account> otherAccounts = const [],
+    }) async {
+      addTearDown(testBinding.reset);
+      topRoute = null;
+      previousTopRoute = null;
+      pushedRoutes = [];
+      lastPoppedRoute = null;
+      for (final account in otherAccounts) {
+        await testBinding.globalStore.insertAccount(account.toCompanion(false));
+      }
+      await testBinding.globalStore.add(eg.selfAccount, eg.initialSnapshot());
+      await tester.pumpWidget(ZulipApp(navigatorObservers: [testNavObserver]));
+      await tester.pump(); // start to load account
+      await tester.pump(); // account loaded
+      checkOnHomePage(tester, expectedAccount: eg.selfAccount);
+    }
+
+    Future<(Widget, Widget)> tapLogOut(WidgetTester tester) async {
+      await tester.tap(find.byIcon(ZulipIcons.menu));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final findButton = find.descendant(
+        of: find.byType(BottomSheet), matching: find.text('Log out'));
+      await tester.ensureVisible(findButton);
+      await tester.tap(findButton);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      return checkSuggestedActionDialog(tester,
+        expectedTitle: 'Log out?',
+        expectDestructiveActionButton: true,
+        expectedActionButtonText: 'Log out');
+    }
+
+    Future<void> confirmAndAwaitLogOut(WidgetTester tester, Widget actionButton) async {
+      await tester.tap(find.byWidget(actionButton));
+      await tester.pump(TestGlobalStore.removeAccountDuration);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('log out of last account: go to company picker', (tester) async {
+      await prepareApp(tester);
+      final (actionButton, _) = await tapLogOut(tester);
+      await confirmAndAwaitLogOut(tester, actionButton);
+      check(testBinding.globalStore.accounts).isEmpty();
+      check(find.byType(HomePage)).findsNothing();
+      check(find.byType(AddAccountPage).hitTestable()).findsOne();
+    });
+
+    testWidgets('log out with other accounts: go to choose-account page', (tester) async {
+      await prepareApp(tester, otherAccounts: [eg.otherAccount]);
+      final (actionButton, _) = await tapLogOut(tester);
+      await confirmAndAwaitLogOut(tester, actionButton);
+      check(testBinding.globalStore.accounts).deepEquals([eg.otherAccount]);
+      check(find.byType(HomePage)).findsNothing();
+      check(find.byType(ChooseAccountPage).hitTestable()).findsOne();
+    });
+
+    testWidgets('cancel: stay logged in', (tester) async {
+      await prepareApp(tester);
+      final (_, cancelButton) = await tapLogOut(tester);
+      await tester.tap(find.byWidget(cancelButton));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      check(testBinding.globalStore.accounts).deepEquals([eg.selfAccount]);
+      checkOnHomePage(tester, expectedAccount: eg.selfAccount);
     });
   });
 
