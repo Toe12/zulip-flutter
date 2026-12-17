@@ -48,7 +48,7 @@ InputDecoration baseFilledInputDecoration(DesignVariables designVariables) {
     // the extra space is not reserved.
     // TODO(#2183) revisit if changing
     border: UnderlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(18),
       borderSide: BorderSide.none));
 }
 

@@ -50,7 +50,7 @@ jq --version >/dev/null 2>&1 \
 # White mark, on transparent background.
 src_icon_foreground="${root_dir}"/assets/app-icons/basecomms-white-mark-on-transparent.svg
 
-# Solid-colored square, full-bleed.
+# Square in the brand gradient, full-bleed.
 src_icon_background="${root_dir}"/assets/app-icons/basecomms-background.svg
 
 # Combination of ${src_icon_foreground} upon ${src_icon_background}...

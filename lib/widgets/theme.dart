@@ -22,15 +22,14 @@ ThemeData zulipThemeData(BuildContext context) {
 
   // This applies Material 3's color system to produce a palette of
   // appropriately matching and contrasting colors for use in a UI.
-  // The Zulip brand color is a starting point, but doesn't end up as
-  // one that's directly used.  (After all, we didn't design it for that
-  // purpose; we designed a logo.)  See docs:
+  // The theme color is a starting point, but doesn't end up as
+  // one that's directly used.  See docs:
   //   https://api.flutter.dev/flutter/material/ColorScheme/ColorScheme.fromSeed.html
   // Or try this tool to see the whole palette:
   //   https://m3.material.io/theme-builder#/custom
   final colorScheme = ColorScheme.fromSeed(
     brightness: brightness,
-    seedColor: kZulipBrandColor);
+    seedColor: kBaseCommsBrandColor);
 
   switch (brightness) {
     case Brightness.light: {
@@ -70,9 +69,18 @@ ThemeData zulipThemeData(BuildContext context) {
       foregroundColor: designVariables.icon,
     )),
     elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(
-      backgroundColor: colorScheme.secondaryContainer,
-      foregroundColor: colorScheme.onSecondaryContainer,
+      backgroundColor: designVariables.btnBgAttHighIntInfoNormal,
+      foregroundColor: designVariables.btnLabelAttHigh,
+      elevation: 0,
+      minimumSize: const Size(64, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14))),
     )),
+    cardTheme: const CardThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16))),
+    ),
     appBarTheme: AppBarTheme(
       // Set these two fields to prevent a color change in [AppBar]s when
       // there is something scrolled under it. If an app bar hasn't been
@@ -122,7 +130,7 @@ ThemeData zulipThemeData(BuildContext context) {
       backgroundColor: designVariables.bgContextMenu,
       modalBarrierColor: designVariables.modalBarrierColor,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.0))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28.0))),
     ),
   );
 }
@@ -133,11 +141,15 @@ ThemeData zulipThemeData(BuildContext context) {
 // As computed by Anders: https://github.com/zulip/zulip-mobile/pull/4467
 const kZulipBrandColor = Color.fromRGBO(0x64, 0x92, 0xfe, 1);
 
-/// The BaseComms brand color, an indigo.
+/// The BaseComms brand color, a bright blue.
 ///
-/// This is the background of the app icon, so it is also what Android uses
-/// to tint a notification's small icon.
-const kBaseCommsBrandColor = Color.fromRGBO(0x63, 0x66, 0xf1, 1);
+/// This is the main color of the app icon's background,
+/// so it is also what Android uses to tint a notification's small icon.
+/// The accents in [DesignVariables] are shades of this color.
+const kBaseCommsBrandColor = Color.fromRGBO(0x2c, 0x6b, 0xed, 1);
+
+/// The cyan that the app icon's background fades to from [kBaseCommsBrandColor].
+const kBaseCommsBrandColorSecondary = Color.fromRGBO(0x22, 0xc1, 0xe6, 1);
 
 /// Design variables, mainly from the Figma design.
 ///
@@ -149,61 +161,61 @@ class DesignVariables extends ThemeExtension<DesignVariables> {
   static final light = DesignVariables._(
     background: const Color(0xffffffff),
     bannerBgIntDanger: const Color(0xfff2e4e4),
-    bannerBgIntInfo: const Color(0xffddecf6),
+    bannerBgIntInfo: const Color(0xffe3ecfd),
     bannerBgIntWarning: const Color(0xfffaf5dc),
-    bannerTextIntInfo: const Color(0xff06037c),
-    bgBotBar: const Color(0xfff6f6f6),
-    bgContextMenu: const Color(0xfff2f2f2),
-    bgCounterUnread: const Color(0xff666699).withValues(alpha: 0.15),
+    bannerTextIntInfo: const Color(0xff163a8a),
+    bgBotBar: const Color(0xffffffff),
+    bgContextMenu: const Color(0xfff6f6f6),
+    bgCounterUnread: const Color(0xff2c6bed).withValues(alpha: 0.14),
     bgMenuButtonActive: Colors.black.withValues(alpha: 0.05),
     bgMenuButtonSelected: Colors.white,
     bgMessageRegular: const HSLColor.fromAHSL(1, 0, 0, 1).toColor(),
-    bgSearchInput: const Color(0xffe3e3e3),
-    bgTopBar: const Color(0xfff5f5f5),
-    borderBar: Colors.black.withValues(alpha: 0.2),
+    bgSearchInput: const Color(0xffededf0),
+    bgTopBar: const Color(0xffffffff),
+    borderBar: Colors.black.withValues(alpha: 0.1),
     borderMenuButtonSelected: Colors.black.withValues(alpha: 0.2),
-    btnBgAttHighIntInfoActive: const Color(0xff1e41d3),
-    btnBgAttHighIntInfoNormal: const Color(0xff3c6bff),
+    btnBgAttHighIntInfoActive: const Color(0xff1f58d6),
+    btnBgAttHighIntInfoNormal: const Color(0xff2c6bed),
     btnBgAttHighIntWarningActive: const Color(0xffeba002),
     btnBgAttHighIntWarningNormal: const Color(0xfffebe3d),
     btnBgAttLowIntDangerActive: const Color(0xffc0070a).withValues(alpha: 0.13),
-    btnBgAttLowIntInfoActive: const Color(0xff06037c).withValues(alpha: 0.09),
+    btnBgAttLowIntInfoActive: const Color(0xff163a8a).withValues(alpha: 0.09),
     btnBgAttMediumIntDangerActive: const Color(0xffe1392e).withValues(alpha: 0.23),
     btnBgAttMediumIntDangerNormal: const Color(0xffe1392e).withValues(alpha: 0.13),
-    btnBgAttMediumIntInfoActive: const Color(0xff3c6bff).withValues(alpha: 0.22),
-    btnBgAttMediumIntInfoNormal: const Color(0xff3c6bff).withValues(alpha: 0.12),
+    btnBgAttMediumIntInfoActive: const Color(0xff2c6bed).withValues(alpha: 0.22),
+    btnBgAttMediumIntInfoNormal: const Color(0xff2c6bed).withValues(alpha: 0.12),
     btnBgAttMediumIntWarningActive: const Color(0xffeba001).withValues(alpha: 0.28),
     btnBgAttMediumIntWarningNormal: const Color(0xffeba002).withValues(alpha: 0.18),
     btnLabelAttHigh: const Color(0xffffffff),
     btnLabelAttHighIntWarning: const Color(0xff000000).withValues(alpha: 0.88),
     btnLabelAttLowIntDanger: const Color(0xffc0070a),
-    btnLabelAttLowIntInfo: const Color(0xff2347c6),
+    btnLabelAttLowIntInfo: const Color(0xff1f58d6),
     btnLabelAttMediumIntDanger: const Color(0xffac0508),
-    btnLabelAttMediumIntInfo: const Color(0xff1027a6),
+    btnLabelAttMediumIntInfo: const Color(0xff1746ad),
     btnLabelAttMediumIntWarning: const Color(0xff764607),
     btnShadowAttMed: const Color(0xff000000).withValues(alpha: 0.20),
     composeBoxBg: const Color(0xffffffff),
     contextMenuBg: const Color(0xffffffff), // grey/900
     contextMenuBorder: const Color(0xff9ea1ae), // grey/350
     contextMenuCancelText: const Color(0xff222222),
-    contextMenuItemBg: const Color(0xff6159e1),
+    contextMenuItemBg: const Color(0xff2c6bed),
     contextMenuItemBgDanger: const Color(0xffc0070a), // TODO(#831) red/550
-    contextMenuItemIcon: const Color(0xff4f42c9),
+    contextMenuItemIcon: const Color(0xff2c6bed),
     contextMenuItemIconDanger: const Color(0xffac0508), // TODO(#831) red/600
     contextMenuItemLabel: const Color(0xff242631),
     contextMenuItemMeta: const Color(0xff626573),
-    contextMenuItemText: const Color(0xff381da7),
+    contextMenuItemText: const Color(0xff1746ad),
     contextMenuItemTextDanger: const Color(0xffac0508), // TODO(#831) red/600
     editorButtonPressedBg: Colors.black.withValues(alpha: 0.06),
-    fabBg: const Color(0xff6e69f3),
-    fabBgPressed: const Color(0xff6159e1),
-    fabLabel: const Color(0xfff1f3fe),
-    fabLabelPressed: const Color(0xffeceefc),
-    fabShadow: const Color(0xff2b0e8a).withValues(alpha: 0.4),
+    fabBg: const Color(0xff2c6bed),
+    fabBgPressed: const Color(0xff1f58d6),
+    fabLabel: const Color(0xffffffff),
+    fabLabelPressed: const Color(0xffe3ecfd),
+    fabShadow: const Color(0xff163a8a).withValues(alpha: 0.4),
     folderText: const Color(0xff596680),
     foreground: const Color(0xff000000),
-    groupIcon: const Color(0xff7199fe), // blue/350
-    icon: const Color(0xff6159e1),
+    groupIcon: const Color(0xff6f9bf5), // blue/350
+    icon: const Color(0xff2c6bed),
     iconSelected: const Color(0xff222222),
     labelCounterQuantity: const Color(0xff222222).withValues(alpha: 0.6),
     labelCounterUnread: const Color(0xff1a1a1a),
@@ -211,7 +223,7 @@ class DesignVariables extends ThemeExtension<DesignVariables> {
     labelMenuButton: const Color(0xff222222),
     labelSearchPrompt: const Color(0xff000000).withValues(alpha: 0.5),
     labelTime: const Color(0x00000000).withValues(alpha: 0.49),
-    link: const Color(0xff066bd0), // from "Zulip Web UI kit"
+    link: const Color(0xff1f58d6), // from "Zulip Web UI kit"
     listMenuItemBg: const Color(0xffcbcdd6),
     listMenuItemIcon: const Color(0xff9194a3),
     listMenuItemText: const Color(0xff2d303c),
@@ -219,12 +231,12 @@ class DesignVariables extends ThemeExtension<DesignVariables> {
     // Keep the color here and the corresponding non-dark mode entry in
     // ios/Runner/Assets.xcassets/LaunchBackground.colorset/Contents.json
     // in sync.
-    mainBackground: const Color(0xfff0f0f0),
+    mainBackground: const Color(0xfff6f6f6),
 
-    neutralButtonBg: const Color(0xff8c84ae),
-    neutralButtonLabel: const Color(0xff433d5c),
+    neutralButtonBg: const Color(0xff8a8a93),
+    neutralButtonLabel: const Color(0xff3b3b42),
     radioBorder: Color(0xffbbbdc8),
-    radioFillSelected: Color(0xff4370f0),
+    radioFillSelected: Color(0xff2c6bed),
     statusAway: Color(0xff73788c).withValues(alpha: 0.25),
 
     // Following Web because it uses a gradient, to distinguish it by shape from
@@ -257,63 +269,63 @@ class DesignVariables extends ThemeExtension<DesignVariables> {
   );
 
   static final dark = DesignVariables._(
-    background: const Color(0xff000000),
+    background: const Color(0xff0d0d0d),
     bannerBgIntDanger: const Color(0xff461616),
-    bannerBgIntInfo: const Color(0xff00253d),
+    bannerBgIntInfo: const Color(0xff12264d),
     bannerBgIntWarning: const Color(0xff332b00),
-    bannerTextIntInfo: const Color(0xffcbdbfd),
-    bgBotBar: const Color(0xff222222),
-    bgContextMenu: const Color(0xff262626),
-    bgCounterUnread: const Color(0xff666699).withValues(alpha: 0.37),
+    bannerTextIntInfo: const Color(0xffd3e1fd),
+    bgBotBar: const Color(0xff1b1b1d),
+    bgContextMenu: const Color(0xff222224),
+    bgCounterUnread: const Color(0xff5b8def).withValues(alpha: 0.25),
     bgMenuButtonActive: Colors.black.withValues(alpha: 0.2),
     bgMenuButtonSelected: Colors.black.withValues(alpha: 0.25),
-    bgMessageRegular: const Color(0xff1d1d1d),
-    bgSearchInput: const Color(0xff313131),
-    bgTopBar: const Color(0xff242424),
+    bgMessageRegular: const Color(0xff121212),
+    bgSearchInput: const Color(0xff2e2e31),
+    bgTopBar: const Color(0xff1b1b1d),
     borderBar: const Color(0xffffffff).withValues(alpha: 0.1),
     borderMenuButtonSelected: Colors.white.withValues(alpha: 0.1),
-    btnBgAttHighIntInfoActive: const Color(0xff1e41d3),
-    btnBgAttHighIntInfoNormal: const Color(0xff1e41d3),
+    btnBgAttHighIntInfoActive: const Color(0xff1f58d6),
+    btnBgAttHighIntInfoNormal: const Color(0xff1f58d6),
     btnBgAttHighIntWarningActive: const Color(0xffdb920d),
     btnBgAttHighIntWarningNormal: const Color(0xffdb920d),
     btnBgAttLowIntDangerActive: const Color(0xfff34c3e).withValues(alpha: 0.17),
-    btnBgAttLowIntInfoActive: const Color(0xff4d7bfd).withValues(alpha: 0.17),
+    btnBgAttLowIntInfoActive: const Color(0xff5b8def).withValues(alpha: 0.17),
     btnBgAttMediumIntDangerActive: const Color(0xfffd5f50).withValues(alpha: 0.12),
     btnBgAttMediumIntDangerNormal: const Color(0xfffd5f50).withValues(alpha: 0.12),
-    btnBgAttMediumIntInfoActive: const Color(0xff97b6fe).withValues(alpha: 0.12),
-    btnBgAttMediumIntInfoNormal: const Color(0xff97b6fe).withValues(alpha: 0.12),
+    btnBgAttMediumIntInfoActive: const Color(0xff8fb2f7).withValues(alpha: 0.12),
+    btnBgAttMediumIntInfoNormal: const Color(0xff8fb2f7).withValues(alpha: 0.12),
     btnBgAttMediumIntWarningActive: const Color(0xffdb920d).withValues(alpha: 0.12),
     btnBgAttMediumIntWarningNormal: const Color(0xffdb920d).withValues(alpha: 0.12),
     btnLabelAttHigh: const Color(0xffffffff).withValues(alpha: 0.85),
     btnLabelAttHighIntWarning: const Color(0xff000000).withValues(alpha: 0.90),
     btnLabelAttLowIntDanger: const Color(0xffff8b7c),
-    btnLabelAttLowIntInfo: const Color(0xff84a8fd),
+    btnLabelAttLowIntInfo: const Color(0xff8fb2f7),
     btnLabelAttMediumIntDanger: const Color(0xffff8b7c),
-    btnLabelAttMediumIntInfo: const Color(0xff97b6fe),
+    btnLabelAttMediumIntInfo: const Color(0xffa9c4fa),
     btnLabelAttMediumIntWarning: const Color(0xfff8b325),
     btnShadowAttMed: const Color(0xffffffff).withValues(alpha: 0.21),
-    composeBoxBg: const Color(0xff0f0f0f),
-    contextMenuBg: const Color(0xff11131e),
+    composeBoxBg: const Color(0xff0d0d0d),
+    contextMenuBg: const Color(0xff161618),
     contextMenuBorder: const Color(0xff444754), // grey/650
     contextMenuCancelText: const Color(0xffffffff).withValues(alpha: 0.75),
-    contextMenuItemBg: const Color(0xff7977fe),
+    contextMenuItemBg: const Color(0xff5b8def),
     contextMenuItemBgDanger: const Color(0xffe1392e), // TODO(#831) red/450
-    contextMenuItemIcon: const Color(0xff9398fd),
+    contextMenuItemIcon: const Color(0xff8fb2f7),
     contextMenuItemIconDanger: const Color(0xfffd7465), // TODO(#831) red/300
     contextMenuItemLabel: const Color(0xffdfe1e8),
     contextMenuItemMeta: const Color(0xff9194a3),
-    contextMenuItemText: const Color(0xff9398fd),
+    contextMenuItemText: const Color(0xff8fb2f7),
     contextMenuItemTextDanger: const Color(0xfffd7465), // TODO(#831) red/300
     editorButtonPressedBg: Colors.white.withValues(alpha: 0.06),
-    fabBg: const Color(0xff4f42c9),
-    fabBgPressed: const Color(0xff4331b8),
-    fabLabel: const Color(0xffeceefc),
-    fabLabelPressed: const Color(0xffeceefc),
+    fabBg: const Color(0xff1f58d6),
+    fabBgPressed: const Color(0xff1746ad),
+    fabLabel: const Color(0xffe3ecfd),
+    fabLabelPressed: const Color(0xffe3ecfd),
     fabShadow: const Color(0xff18171c),
     folderText: const Color(0xff8793ab),
     foreground: const Color(0xffffffff),
-    groupIcon: const Color(0xff84a8fd), // blue/300
-    icon: const Color(0xff7977fe),
+    groupIcon: const Color(0xff8fb2f7), // blue/300
+    icon: const Color(0xff5b8def),
     iconSelected: Colors.white.withValues(alpha: 0.8),
     labelCounterQuantity: const Color(0xffffffff).withValues(alpha: 0.7),
     labelCounterUnread: const Color(0xffffffff).withValues(alpha: 0.95),
@@ -321,7 +333,7 @@ class DesignVariables extends ThemeExtension<DesignVariables> {
     labelMenuButton: const Color(0xffffffff).withValues(alpha: 0.85),
     labelSearchPrompt: const Color(0xffffffff).withValues(alpha: 0.5),
     labelTime: const Color(0xffffffff).withValues(alpha: 0.50),
-    link: const Color(0xff00aaff), // from "Zulip Web UI kit"
+    link: const Color(0xff8fb2f7), // from "Zulip Web UI kit"
     listMenuItemBg: const Color(0xff2d303c),
     listMenuItemIcon: const Color(0xff767988),
     listMenuItemText: const Color(0xffcbcdd6),
@@ -329,12 +341,12 @@ class DesignVariables extends ThemeExtension<DesignVariables> {
     // Keep the color here and the corresponding dark mode entry in
     // ios/Runner/Assets.xcassets/LaunchBackground.colorset/Contents.json
     // in sync.
-    mainBackground: const Color(0xff1d1d1d),
+    mainBackground: const Color(0xff121212),
 
-    neutralButtonBg: const Color(0xffd4d1e0),
-    neutralButtonLabel: const Color(0xffa9a3c2),
+    neutralButtonBg: const Color(0xffd2d2d8),
+    neutralButtonLabel: const Color(0xffa3a3ad),
     radioBorder: Color(0xff626573),
-    radioFillSelected: Color(0xff4e7cfa),
+    radioFillSelected: Color(0xff5b8def),
     statusAway: Color(0xffabaeba).withValues(alpha: 0.30),
 
     // Following Web because it uses a gradient, to distinguish it by shape from

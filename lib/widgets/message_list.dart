@@ -52,7 +52,7 @@ class MessageListTheme extends ThemeExtension<MessageListTheme> {
     //   https://chat.zulip.org/#narrow/stream/243-mobile-team/topic/flutter.3A.20unread.20marker/near/1658008
     // (Web uses a left-to-right gradient from hsl(217deg 64% 59%) to transparent,
     // in both light and dark theme.)
-    unreadMarker: const HSLColor.fromAHSL(1, 227, 0.78, 0.59).toColor(),
+    unreadMarker: const HSLColor.fromAHSL(1, 220, 0.84, 0.55).toColor(),
 
     unreadMarkerGap: Colors.white.withValues(alpha: 0.6),
   );
@@ -68,7 +68,7 @@ class MessageListTheme extends ThemeExtension<MessageListTheme> {
     // Discussion, some weeks after the discussion linked on the light variant:
     //   https://github.com/zulip/zulip-flutter/pull/317#issuecomment-1784311663
     // where Vlad includes screenshots that look like they're from there.
-    unreadMarker: const HSLColor.fromAHSL(0.75, 227, 0.78, 0.59).toColor(),
+    unreadMarker: const HSLColor.fromAHSL(0.75, 218, 0.82, 0.65).toColor(),
 
     unreadMarkerGap: Colors.transparent,
   );
