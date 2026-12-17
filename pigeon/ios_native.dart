@@ -19,4 +19,16 @@ abstract class IosNativeHostApi {
   ///   https://developer.apple.com/documentation/foundation/urlresourcevalues/isexcludedfrombackup
   ///   https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup
   void setExcludedFromBackup(String filePath);
+
+  /// Sets the number shown in the badge on the app's icon.
+  ///
+  /// A count of zero removes the badge.
+  ///
+  /// The count is also recorded where the NotificationService app extension
+  /// can read it, so that it can add to the count when a notification
+  /// arrives while the app isn't running.
+  ///
+  /// See doc:
+  ///   https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/setbadgecount(_:withcompletionhandler:)
+  void setBadgeCount(int count);
 }

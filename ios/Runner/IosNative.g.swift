@@ -78,6 +78,17 @@ protocol IosNativeHostApi {
   ///   https://developer.apple.com/documentation/foundation/urlresourcevalues/isexcludedfrombackup
   ///   https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup
   func setExcludedFromBackup(filePath: String) throws
+  /// Sets the number shown in the badge on the app's icon.
+  ///
+  /// A count of zero removes the badge.
+  ///
+  /// The count is also recorded where the NotificationService app extension
+  /// can read it, so that it can add to the count when a notification
+  /// arrives while the app isn't running.
+  ///
+  /// See doc:
+  ///   https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/setbadgecount(_:withcompletionhandler:)
+  func setBadgeCount(count: Int64) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -108,6 +119,31 @@ class IosNativeHostApiSetup {
       }
     } else {
       setExcludedFromBackupChannel.setMessageHandler(nil)
+    }
+    /// Sets the number shown in the badge on the app's icon.
+    ///
+    /// A count of zero removes the badge.
+    ///
+    /// The count is also recorded where the NotificationService app extension
+    /// can read it, so that it can add to the count when a notification
+    /// arrives while the app isn't running.
+    ///
+    /// See doc:
+    ///   https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/setbadgecount(_:withcompletionhandler:)
+    let setBadgeCountChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.zulip.IosNativeHostApi.setBadgeCount\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setBadgeCountChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let countArg = args[0] as! Int64
+        do {
+          try api.setBadgeCount(count: countArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setBadgeCountChannel.setMessageHandler(nil)
     }
   }
 }
