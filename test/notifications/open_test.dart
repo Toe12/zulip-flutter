@@ -17,6 +17,7 @@ import 'package:zulip/notifications/receive.dart';
 import 'package:zulip/widgets/app.dart';
 import 'package:zulip/widgets/home.dart';
 import 'package:zulip/widgets/icons.dart';
+import 'package:zulip/widgets/login.dart';
 import 'package:zulip/widgets/message_list.dart';
 import 'package:zulip/widgets/page.dart';
 import 'package:zulip/widgets/topic_list.dart';
@@ -106,9 +107,16 @@ void main() {
       pushedRoutes.removeAt(0);
     }
 
-    void takeChooseAccountPageRoute() {
-      check(pushedRoutes).first.which(
-        (it) => it.isA<WidgetRoute>().page.isA<ChooseAccountPage>());
+    /// Take the route shown at launch with no current account:
+    /// the company picker if there are no accounts, else the choose-account page.
+    void takeNoCurrentAccountRoute() {
+      if (testBinding.globalStore.accounts.isEmpty) {
+        check(pushedRoutes).first.which(
+          (it) => it.isA<WidgetRoute>().page.isA<AddAccountPage>());
+      } else {
+        check(pushedRoutes).first.which(
+          (it) => it.isA<WidgetRoute>().page.isA<ChooseAccountPage>());
+      }
       pushedRoutes.removeAt(0);
     }
 
@@ -139,7 +147,7 @@ void main() {
       await tester.pump();
       final lastVisitedAccountId = testBinding.globalStore.lastVisitedAccount?.id;
       if (lastVisitedAccountId == null) {
-        takeChooseAccountPageRoute();
+        takeNoCurrentAccountRoute();
       } else {
         takeHomePageRouteForAccount(lastVisitedAccountId);
       }

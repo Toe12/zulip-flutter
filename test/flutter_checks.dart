@@ -249,3 +249,7 @@ extension IconButtonChecks on Subject<IconButton> {
 extension SwitchListTileChecks<T> on Subject<SwitchListTile> {
   Subject<bool> get value => has((x) => x.value, 'value');
 }
+
+extension CheckboxListTileChecks on Subject<CheckboxListTile> {
+  Subject<bool?> get value => has((x) => x.value, 'value');
+}

@@ -232,7 +232,7 @@ class _ZulipAppState extends State<ZulipApp> with WidgetsBindingObserver {
     return [
       if (lastVisitedAccountId == null)
         // There are no accounts, or the last-visited account was logged out.
-        MaterialWidgetRoute(page: const ChooseAccountPage())
+        ChooseAccountPage.buildNoCurrentAccountRoute(globalStore)
       else
         HomePage.buildRoute(accountId: lastVisitedAccountId),
     ];
@@ -273,7 +273,7 @@ class _ZulipAppState extends State<ZulipApp> with WidgetsBindingObserver {
           navigatorObservers: [
             if (widget.navigatorObservers != null)
               ...widget.navigatorObservers!,
-            _PreventEmptyStack(),
+            _PreventEmptyStack(GlobalStoreWidget.of(context)),
             _navStackTracker,
             _UpdateLastVisitedAccount(GlobalStoreWidget.of(context)),
           ],
@@ -383,6 +383,10 @@ class _TrackNavigationStack extends NavigatorObserver with NavigationStack {
 
 /// Pushes a route whenever the observed navigator stack becomes empty.
 class _PreventEmptyStack extends NavigatorObserver {
+  _PreventEmptyStack(this.globalStore);
+
+  final GlobalStore globalStore;
+
   void _pushRouteIfEmptyStack() async {
     final navigator = await ZulipApp.navigator;
     bool isEmptyStack = true;
@@ -393,7 +397,7 @@ class _PreventEmptyStack extends NavigatorObserver {
     });
     if (isEmptyStack) {
       unawaited(navigator.push(
-        MaterialWidgetRoute(page: const ChooseAccountPage())));
+        ChooseAccountPage.buildNoCurrentAccountRoute(globalStore)));
     }
   }
 
@@ -424,6 +428,19 @@ class _UpdateLastVisitedAccount extends NavigatorObserver {
 class ChooseAccountPage extends StatelessWidget {
   const ChooseAccountPage({super.key});
 
+  /// The route to show when there's no current account,
+  /// as at launch or after logging out.
+  ///
+  /// With other accounts on the device, this is the choose-account page.
+  /// With none, it's the company picker, which goes straight on to
+  /// the default company's login if the user has set one.
+  static Route<void> buildNoCurrentAccountRoute(GlobalStore globalStore) {
+    if (globalStore.accounts.isEmpty) {
+      return AddAccountPage.buildRoute(continueToDefaultCompany: true);
+    }
+    return MaterialWidgetRoute(page: const ChooseAccountPage());
+  }
+
   Widget _buildAccountItem(
     BuildContext context, {
     required int accountId,
@@ -452,8 +469,17 @@ class ChooseAccountPage extends StatelessWidget {
                   actionButtonText: zulipLocalizations.logOutConfirmationDialogConfirmButton);
                 if (await dialog.result == true) {
                   if (!context.mounted) return;
+                  final globalStore = GlobalStoreWidget.of(context);
+                  final navigator = Navigator.of(context);
                   // TODO error handling if db write fails?
-                  unawaited(logOutAccount(GlobalStoreWidget.of(context), accountId));
+                  await logOutAccount(globalStore, accountId);
+                  if (globalStore.accounts.isEmpty) {
+                    // That was the last account; return to the company picker.
+                    // Replace only this page: any routes for the logged-out
+                    // account below it remove themselves.
+                    unawaited(navigator.pushReplacement(
+                      ChooseAccountPage.buildNoCurrentAccountRoute(globalStore)));
+                  }
                 }
               },
               child: Text(zulipLocalizations.chooseAccountPageLogOutButton)),

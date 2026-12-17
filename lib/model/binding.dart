@@ -14,6 +14,7 @@ import 'package:wakelock_plus/wakelock_plus.dart' as wakelock_plus;
 
 import '../host/android_intents.dart' as android_intents_pigeon;
 import '../host/android_notifications.dart';
+import '../host/ios_native.g.dart';
 import '../host/ios_notifications.g.dart';
 import '../host/notifications.dart' as notif_pigeon;
 import '../log.dart';
@@ -206,6 +207,11 @@ abstract class ZulipBinding {
 
   /// Wraps the [IosNotifFlutterApi.setUp] method.
   void setupIosNotifFlutterApi(IosNotifFlutterApi api);
+
+  /// Sets the number in the badge on the app's icon, on iOS.
+  ///
+  /// This wraps [IosNativeHostApi.setBadgeCount].
+  Future<void> setAppIconBadgeCount(int count);
 
   /// Pick files from the media library, via package:file_picker.
   ///
@@ -593,6 +599,11 @@ Future<void> firebaseInitializeAppCheck() async {
 
   @override
   void setupIosNotifFlutterApi(IosNotifFlutterApi api) => IosNotifFlutterApi.setUp(api);
+
+  @override
+  Future<void> setAppIconBadgeCount(int count) {
+    return IosNativeHostApi().setBadgeCount(count);
+  }
 
   @override
   Future<List<file_picker.PlatformFile>> pickFiles({

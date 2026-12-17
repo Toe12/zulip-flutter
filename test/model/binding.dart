@@ -84,6 +84,7 @@ class TestZulipBinding extends ZulipBinding {
     _resetPickFiles();
     _resetPickImage();
     _resetWakelock();
+    _resetAppIconBadge();
   }
 
   /// The current global store offered to a [GlobalStoreWidget].
@@ -432,6 +433,27 @@ class TestZulipBinding extends ZulipBinding {
   @override
   Future<void> toggleWakelock({required bool enable}) async {
     _wakelockEnabled = enable;
+  }
+
+  void _resetAppIconBadge() {
+    _setAppIconBadgeCountCalls = null;
+  }
+
+  /// Consume the log of calls made to
+  /// `ZulipBinding.instance.setAppIconBadgeCount()`.
+  ///
+  /// This returns a list of the arguments to all calls made
+  /// since the last call to either this method or [reset].
+  List<int> takeSetAppIconBadgeCountCalls() {
+    final result = _setAppIconBadgeCountCalls;
+    _setAppIconBadgeCountCalls = null;
+    return result ?? [];
+  }
+  List<int>? _setAppIconBadgeCountCalls;
+
+  @override
+  Future<void> setAppIconBadgeCount(int count) async {
+    (_setAppIconBadgeCountCalls ??= []).add(count);
   }
 
   @override

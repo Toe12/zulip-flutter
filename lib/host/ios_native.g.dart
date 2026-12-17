@@ -94,4 +94,32 @@ class IosNativeHostApi {
     )
     ;
   }
+
+  /// Sets the number shown in the badge on the app's icon.
+  ///
+  /// A count of zero removes the badge.
+  ///
+  /// The count is also recorded where the NotificationService app extension
+  /// can read it, so that it can add to the count when a notification
+  /// arrives while the app isn't running.
+  ///
+  /// See doc:
+  ///   https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/setbadgecount(_:withcompletionhandler:)
+  Future<void> setBadgeCount(int count) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.zulip.IosNativeHostApi.setBadgeCount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[count]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }

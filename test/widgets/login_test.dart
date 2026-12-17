@@ -12,16 +12,19 @@ import 'package:zulip/api/model/web_auth.dart';
 import 'package:zulip/api/route/account.dart';
 import 'package:zulip/api/route/realm.dart';
 import 'package:zulip/model/binding.dart';
+import 'package:zulip/model/companies.dart';
 import 'package:zulip/model/localizations.dart';
 import 'package:zulip/model/store.dart';
 import 'package:zulip/widgets/app.dart';
 import 'package:zulip/widgets/home.dart';
 import 'package:zulip/widgets/login.dart';
+import 'package:zulip/widgets/logo.dart';
 import 'package:zulip/widgets/page.dart';
 
 import '../api/fake_api.dart';
 import '../api/route/route_checks.dart';
 import '../example_data.dart' as eg;
+import '../flutter_checks.dart';
 import '../model/binding.dart';
 import '../stdlib_checks.dart';
 import '../test_images.dart';
@@ -80,6 +83,17 @@ void main() {
       return routes;
     }
 
+    final basecomms = kCompanies.single;
+
+    void prepareServerSettingsResponse(Uri realmUrl, Map<String, Object?> json) {
+      testBinding.globalStore.useCachedApiConnections = true;
+      connection = testBinding.globalStore.apiConnection(
+        realmUrl: realmUrl,
+        zulipFeatureLevel: null);
+      connection.prepare(json: json);
+    }
+
+    /// Launch the app with no accounts, which shows the company picker.
     Future<void> prepare(WidgetTester tester) async {
       addTearDown(testBinding.reset);
 
@@ -95,33 +109,94 @@ void main() {
 
       await tester.pumpWidget(ZulipApp(navigatorObservers: [testNavObserver]));
       await tester.pump();
-      check(takePushedRoutes()).single.isA<WidgetRoute>().page.isA<ChooseAccountPage>();
-      await tester.tap(find.text('Add an account'));
       check(takePushedRoutes()).single.isA<WidgetRoute>().page.isA<AddAccountPage>();
-      await testNavObserver.pumpPastTransition(tester);
     }
 
+    Future<void> selectOther(WidgetTester tester) async {
+      await tester.tap(find.text(basecomms.name));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Other').last);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    /// Pick "Other", enter the URL by hand, and continue.
     Future<void> attempt(WidgetTester tester,
         Uri realmUrl, Map<String, Object?> responseJson) async {
+      await selectOther(tester);
       await tester.enterText(find.byType(TextField), realmUrl.toString());
-      testBinding.globalStore.useCachedApiConnections = true;
-      connection = testBinding.globalStore.apiConnection(
-        realmUrl: realmUrl,
-        zulipFeatureLevel: null);
-      connection.prepare(json: responseJson);
+      prepareServerSettingsResponse(realmUrl, responseJson);
       await tester.tap(find.text('Continue'));
       await tester.pump(Duration.zero);
     }
 
-    testWidgets('happy path', (tester) async {
+    final findSetAsDefault = find.widgetWithText(CheckboxListTile, 'Set as default');
+
+    testWidgets('pick company: connect to its organization', (tester) async {
+      await prepare(tester);
+      check(find.byType(BaseCommsLogo)).findsOne();
+      check(find.text(basecomms.name)).findsOne();
+      check(find.byType(TextField)).findsNothing();
+
+      final serverSettings = eg.serverSettings(realmUrl: basecomms.realmUrl);
+      prepareServerSettingsResponse(basecomms.realmUrl, serverSettings.toJson());
+      await tester.tap(find.text('Continue'));
+      await tester.pump(Duration.zero);
+      checkNoDialog(tester);
+      check(connection.lastRequest).isA<http.Request>()
+        .url.equals(Uri.parse('https://basecomms.com/api/v1/server_settings'));
+      check(takePushedRoutes()).single.isA<WidgetRoute>().page.isA<LoginPage>()
+        .serverSettings.realmUrl.equals(basecomms.realmUrl);
+    });
+
+    testWidgets('Other: enter URL by hand', (tester) async {
       await prepare(tester);
 
       final serverSettings = eg.serverSettings();
 
       await attempt(tester, serverSettings.realmUrl, serverSettings.toJson());
+      check(findSetAsDefault).findsNothing();
       checkNoDialog(tester);
-      check(takePushedRoutes()).single.isA<WidgetRoute>().page.isA<LoginPage>()
+      check(takePushedRoutes()).last.isA<WidgetRoute>().page.isA<LoginPage>()
         .serverSettings.realmUrl.equals(serverSettings.realmUrl);
+    });
+
+    testWidgets('set as default: checking sets the default, unchecking clears it', (tester) async {
+      await prepare(tester);
+      final settings = testBinding.globalStore.settings;
+      check(settings.defaultCompany).isNull();
+      check(tester.widget<CheckboxListTile>(findSetAsDefault)).value.equals(false);
+
+      await tester.tap(findSetAsDefault);
+      await tester.pump();
+      check(settings.defaultCompany).equals(basecomms);
+      check(tester.widget<CheckboxListTile>(findSetAsDefault)).value.equals(true);
+
+      await tester.tap(findSetAsDefault);
+      await tester.pump();
+      check(settings.defaultCompany).isNull();
+      check(tester.widget<CheckboxListTile>(findSetAsDefault)).value.equals(false);
+    });
+
+    testWidgets('with default company: go straight to its login, and back to the picker', (tester) async {
+      await testBinding.globalStore.settings.setDefaultCompany(basecomms);
+      final serverSettings = eg.serverSettings(realmUrl: basecomms.realmUrl);
+      prepareServerSettingsResponse(basecomms.realmUrl, serverSettings.toJson());
+
+      await prepare(tester);
+      await tester.pump(Duration.zero);
+      check(takePushedRoutes()).single.isA<WidgetRoute>().page.isA<LoginPage>()
+        .serverSettings.realmUrl.equals(basecomms.realmUrl);
+      await tester.pump(const Duration(seconds: 1));
+
+      final navigator = await ZulipApp.navigator;
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      check(poppedRoutes).single.isA<WidgetRoute>().page.isA<LoginPage>();
+      check(find.byType(AddAccountPage).hitTestable()).findsOne();
+      check(tester.widget<CheckboxListTile>(findSetAsDefault)).value.equals(true);
     });
 
     testWidgets('Server too old, well-formed response', (tester) async {
@@ -135,7 +210,7 @@ void main() {
         expectedTitle: 'Could not connect',
         expectedMessage: '${serverSettings.realmUrl} is running Zulip Server 3.0, which is unsupported. The minimum supported version is Zulip Server $kMinAllowedZulipVersion.');
       // i.e., not the login route
-      check(takePushedRoutes()).single.isA<DialogRoute<void>>();
+      check(takePushedRoutes()).last.isA<DialogRoute<void>>();
     });
 
     testWidgets('Server too old, malformed response', (tester) async {
@@ -153,7 +228,7 @@ void main() {
         expectedTitle: 'Could not connect',
         expectedMessage: '${serverSettings.realmUrl} is running Zulip Server 3.0, which is unsupported. The minimum supported version is Zulip Server $kMinAllowedZulipVersion.');
       // i.e., not the login route
-      check(takePushedRoutes()).single.isA<DialogRoute<void>>();
+      check(takePushedRoutes()).last.isA<DialogRoute<void>>();
     });
 
     testWidgets('Malformed response, server not too old', (tester) async {
@@ -172,7 +247,7 @@ void main() {
         expectedTitle: 'Could not connect',
         expectedMessage: 'Failed to connect to server:\n${serverSettings.realmUrl}');
       // i.e., not the login route
-      check(takePushedRoutes()).single.isA<DialogRoute<void>>();
+      check(takePushedRoutes()).last.isA<DialogRoute<void>>();
     });
 
     // TODO other errors
@@ -185,7 +260,7 @@ void main() {
 
     void takeStartingRoutes() {
       final expected = <Condition<Object?>>[
-        (it) => it.isA<WidgetRoute>().page.isA<ChooseAccountPage>(),
+        (it) => it.isA<WidgetRoute>().page.isA<AddAccountPage>(),
         (it) => it.isA<WidgetRoute>().page.isA<LoginPage>(),
       ];
       check(pushedRoutes.take(expected.length)).deepEquals(expected);

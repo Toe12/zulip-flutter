@@ -25,6 +25,12 @@ class NotificationService: UNNotificationServiceExtension {
       return
     }
 
+    // Count this notification in the badge on the app's icon.  The app
+    // corrects the badge to the real number of unread messages when it runs.
+    if let badgeCount = AppBadge.increment() {
+      bestAttemptContent.badge = NSNumber(value: badgeCount)
+    }
+
     // iOS calls this method on a background thread, but FlutterEngine
     // must be created and run on the main thread; the extension's main
     // thread already runs an event loop, which then drives the engine.

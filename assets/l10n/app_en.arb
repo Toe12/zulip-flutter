@@ -966,6 +966,22 @@
   "@loginRealmUrlLabel": {
     "description": "Label in login page for Zulip realm/org URL entry."
   },
+  "loginCompanyPrompt": "Choose your company to sign in",
+  "@loginCompanyPrompt": {
+    "description": "Text under the app name at the top of the login page, above the dropdown to pick the user's company."
+  },
+  "loginCompanyLabel": "Company",
+  "@loginCompanyLabel": {
+    "description": "Label in login page for the dropdown to pick the user's company."
+  },
+  "loginCompanyOther": "Other",
+  "@loginCompanyOther": {
+    "description": "Option in the login page's company dropdown, for entering an organization URL by hand."
+  },
+  "loginSetAsDefaultCompany": "Set as default",
+  "@loginSetAsDefaultCompany": {
+    "description": "Label for a checkbox in the login page that makes the picked company the default, so the app goes straight to its login next time."
+  },
   "loginHidePassword": "Hide password",
   "@loginHidePassword": {
     "description": "Icon label for button to hide password in input form."
@@ -1412,6 +1428,10 @@
   "mainMenuMyProfile": "My profile",
   "@mainMenuMyProfile": {
     "description": "Label for main-menu button leading to the user's own profile."
+  },
+  "mainMenuLogOut": "Log out",
+  "@mainMenuLogOut": {
+    "description": "Label for main-menu button to log out of the current account."
   },
   "topicsButtonTooltip": "Topics",
   "@topicsButtonTooltip": {

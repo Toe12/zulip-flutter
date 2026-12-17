@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:checks/checks.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_checks/flutter_checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zulip/log.dart';
 import 'package:zulip/model/actions.dart';
 import 'package:zulip/model/database.dart';
 import 'package:zulip/widgets/app.dart';
 import 'package:zulip/widgets/home.dart';
+import 'package:zulip/widgets/login.dart';
 import 'package:zulip/widgets/page.dart';
 
 import '../example_data.dart' as eg;
@@ -36,12 +38,13 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('when no accounts, go to choose account', (tester) async {
+    testWidgets('when no accounts, go to company picker', (tester) async {
       check(testBinding.globalStore).accounts.isEmpty();
       check(testBinding.globalStore).lastVisitedAccount.isNull();
       await prepare(tester);
       check(pushedRoutes).deepEquals(<Condition<Object?>>[
-        (it) => it.isA<WidgetRoute>().page.isA<ChooseAccountPage>(),
+        (it) => it.isA<WidgetRoute>().page.isA<AddAccountPage>()
+          .continueToDefaultCompany.isTrue(),
       ]);
     });
 
@@ -114,7 +117,19 @@ void main() {
       await future;
       check(testBinding.globalStore.takeDoRemoveAccountCalls())
         .single.equals(eg.selfAccount.id);
-      // The choose-account page should appear.
+      // With no accounts left, the company picker should appear.
+      check(removedRoutes).single.isA<WidgetRoute>().page.isA<HomePage>();
+      check(pushedRoutes).single.isA<WidgetRoute>().page.isA<AddAccountPage>();
+    });
+
+    testWidgets('push choose-account page when removing last route, with other accounts', (tester) async {
+      await testBinding.globalStore.insertAccount(eg.otherAccount.toCompanion(false));
+      await testBinding.globalStore.add(eg.selfAccount, eg.initialSnapshot());
+      await prepare(tester);
+
+      final future = logOutAccount(testBinding.globalStore, eg.selfAccount.id);
+      await tester.pump(TestGlobalStore.removeAccountDuration);
+      await future;
       check(removedRoutes).single.isA<WidgetRoute>().page.isA<HomePage>();
       check(pushedRoutes).single.isA<WidgetRoute>().page.isA<ChooseAccountPage>();
     });
@@ -145,10 +160,10 @@ void main() {
         expectedMessage:
           'Your account at ${eg.selfAccount.realmUrl} could not be authenticated.'
           ' Please try logging in again or use another account.')));
-      // The choose-account page should appear, because the error dialog
-      // was the only route remaining.
+      // The company picker should appear, because the error dialog
+      // was the only route remaining, and no accounts remain.
       check(poppedRoutes).single.isA<DialogRoute<void>>();
-      check(pushedRoutes).single.isA<WidgetRoute>().page.isA<ChooseAccountPage>();
+      check(pushedRoutes).single.isA<WidgetRoute>().page.isA<AddAccountPage>();
     });
 
     testWidgets('do not push route to non-empty navigator stack', (tester) async {
@@ -367,11 +382,14 @@ void main() {
     });
 
     group('log out', () {
-      Future<(Widget, Widget)> prepare(WidgetTester tester, {required Account account}) async {
-        await setupChooseAccountPage(tester, accounts: [account]);
+      Future<(Widget, Widget)> prepare(WidgetTester tester, {
+        required Account account,
+        List<Account> otherAccounts = const [],
+      }) async {
+        await setupChooseAccountPage(tester, accounts: [account, ...otherAccounts]);
 
         final findThreeDotsButton = find.descendant(
-          of: find.widgetWithText(Card, eg.selfAccount.realmUrl.toString()),
+          of: find.widgetWithText(Card, account.email),
           matching: find.byIcon(Icons.adaptive.more));
 
         await tester.tap(findThreeDotsButton);
@@ -386,11 +404,27 @@ void main() {
           expectedActionButtonText: 'Log out');
       }
 
-      testWidgets('user confirms logging out', (tester) async {
+      testWidgets('user confirms logging out of last account: go to company picker', (tester) async {
         final (actionButton, _) = await prepare(tester, account: eg.selfAccount);
         await tester.tap(find.byWidget(actionButton));
         await tester.pump(TestGlobalStore.removeAccountDuration);
         check(testBinding.globalStore).accounts.isEmpty();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        check(find.byType(AddAccountPage).hitTestable()).findsOne();
+        check(find.byType(ChooseAccountPage)).findsNothing();
+      });
+
+      testWidgets('user confirms logging out, with other accounts: stay', (tester) async {
+        final (actionButton, _) = await prepare(tester,
+          account: eg.selfAccount, otherAccounts: [eg.otherAccount]);
+        await tester.tap(find.byWidget(actionButton));
+        await tester.pump(TestGlobalStore.removeAccountDuration);
+        check(testBinding.globalStore).accounts.deepEquals([eg.otherAccount]);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        check(find.byType(ChooseAccountPage).hitTestable()).findsOne();
+        check(find.byType(AddAccountPage)).findsNothing();
       });
 
       testWidgets('user cancels logging out', (tester) async {

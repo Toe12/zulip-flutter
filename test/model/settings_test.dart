@@ -2,6 +2,7 @@ import 'package:checks/checks.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zulip/model/binding.dart';
+import 'package:zulip/model/companies.dart';
 import 'package:zulip/model/database.dart';
 import 'package:zulip/model/settings.dart';
 
@@ -232,6 +233,38 @@ void main() {
       test('10 to 100 -> does the update', () async {
         checkUpdated(10, 100, expected: true);
       });
+    });
+  });
+
+  group('defaultCompany/setDefaultCompany', () {
+    final company = kCompanies.first;
+
+    test('set, get, clear', () async {
+      final globalSettings = eg.globalStore().settings;
+      check(globalSettings).defaultCompany.isNull();
+
+      await globalSettings.setDefaultCompany(company);
+      check(globalSettings).defaultCompany.equals(company);
+      check(globalSettings).getInt(IntGlobalSetting.defaultCompanyId)
+        .equals(company.id);
+
+      await globalSettings.setDefaultCompany(null);
+      check(globalSettings).defaultCompany.isNull();
+      check(globalSettings).getInt(IntGlobalSetting.defaultCompanyId).isNull();
+    });
+
+    test('get from initial load', () {
+      final globalSettings = eg.globalStore(intGlobalSettings: {
+        IntGlobalSetting.defaultCompanyId: company.id,
+      }).settings;
+      check(globalSettings).defaultCompany.equals(company);
+    });
+
+    test('no company for a stored ID not in the company list', () {
+      final globalSettings = eg.globalStore(intGlobalSettings: {
+        IntGlobalSetting.defaultCompanyId: 999999,
+      }).settings;
+      check(globalSettings).defaultCompany.isNull();
     });
   });
 }

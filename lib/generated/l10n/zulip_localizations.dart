@@ -1472,6 +1472,30 @@ abstract class ZulipLocalizations {
   /// **'Your BaseComms organization URL'**
   String get loginRealmUrlLabel;
 
+  /// Text under the app name at the top of the login page, above the dropdown to pick the user's company.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your company to sign in'**
+  String get loginCompanyPrompt;
+
+  /// Label in login page for the dropdown to pick the user's company.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get loginCompanyLabel;
+
+  /// Option in the login page's company dropdown, for entering an organization URL by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get loginCompanyOther;
+
+  /// Label for a checkbox in the login page that makes the picked company the default, so the app goes straight to its login next time.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as default'**
+  String get loginSetAsDefaultCompany;
+
   /// Icon label for button to hide password in input form.
   ///
   /// In en, this message translates to:
@@ -2059,6 +2083,12 @@ abstract class ZulipLocalizations {
   /// In en, this message translates to:
   /// **'My profile'**
   String get mainMenuMyProfile;
+
+  /// Label for main-menu button to log out of the current account.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get mainMenuLogOut;
 
   /// Tooltip for button to navigate to topic-list page.
   ///

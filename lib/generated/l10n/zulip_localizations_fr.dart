@@ -826,6 +826,18 @@ class ZulipLocalizationsFr extends ZulipLocalizations {
       'L\'adresse (URL) de Zulip pour votre organisation';
 
   @override
+  String get loginCompanyPrompt => 'Choose your company to sign in';
+
+  @override
+  String get loginCompanyLabel => 'Company';
+
+  @override
+  String get loginCompanyOther => 'Other';
+
+  @override
+  String get loginSetAsDefaultCompany => 'Set as default';
+
+  @override
   String get loginHidePassword => 'Cacher le mot de passe';
 
   @override
@@ -1215,6 +1227,9 @@ class ZulipLocalizationsFr extends ZulipLocalizations {
 
   @override
   String get mainMenuMyProfile => 'Mon profil';
+
+  @override
+  String get mainMenuLogOut => 'Log out';
 
   @override
   String get topicsButtonTooltip => 'Conversations';

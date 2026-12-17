@@ -812,6 +812,18 @@ class ZulipLocalizationsRu extends ZulipLocalizations {
   String get loginRealmUrlLabel => 'URL вашей организации Zulip';
 
   @override
+  String get loginCompanyPrompt => 'Choose your company to sign in';
+
+  @override
+  String get loginCompanyLabel => 'Company';
+
+  @override
+  String get loginCompanyOther => 'Other';
+
+  @override
+  String get loginSetAsDefaultCompany => 'Set as default';
+
+  @override
   String get loginHidePassword => 'Скрыть пароль';
 
   @override
@@ -1208,6 +1220,9 @@ class ZulipLocalizationsRu extends ZulipLocalizations {
 
   @override
   String get mainMenuMyProfile => 'Мой профиль';
+
+  @override
+  String get mainMenuLogOut => 'Log out';
 
   @override
   String get topicsButtonTooltip => 'Темы';

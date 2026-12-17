@@ -56,7 +56,7 @@ void main() {
             kind: CounterBadgeKind.unread,
             count: 1,
             channelIdForBackground: null));
-        check(findBackgroundColor(tester)).isNotNull().isSameColorAs(const Color(0x26666699));
+        check(findBackgroundColor(tester)).isNotNull().isSameColorAs(const Color(0x242c6bed));
       });
 
       testWidgets('stream color', (tester) async {

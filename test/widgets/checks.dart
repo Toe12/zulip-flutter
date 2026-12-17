@@ -84,6 +84,10 @@ extension AccountRouteChecks<T> on Subject<AccountRoute<T>> {
   Subject<int> get accountId => has((x) => x.accountId, 'accountId');
 }
 
+extension AddAccountPageChecks on Subject<AddAccountPage> {
+  Subject<bool> get continueToDefaultCompany => has((x) => x.continueToDefaultCompany, 'continueToDefaultCompany');
+}
+
 extension LoginPageChecks on Subject<LoginPage> {
   Subject<GetServerSettingsResult> get serverSettings => has((x) => x.serverSettings, 'serverSettings');
 }

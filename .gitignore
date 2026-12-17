@@ -57,6 +57,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/build/
+
+# Xcode exports ("Runner <date>" folders) and app archives
+/ios/Runner [0-9][0-9][0-9][0-9]-*/
+*.ipa
+*.xcarchive/
 
 # Old scaffolding hack
 lib/credential_fixture.dart

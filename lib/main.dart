@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -7,6 +9,7 @@ import 'firebase_options.dart';
 import 'licenses.dart';
 import 'log.dart';
 import 'model/binding.dart';
+import 'notifications/badge.dart';
 import 'notifications/receive.dart';
 import 'widgets/app.dart';
 import 'widgets/share.dart';
@@ -45,5 +48,6 @@ Future<void> mainInit() async {
   }
   LiveZulipBinding.ensureInitialized();
   NotificationService.instance.start();
+  unawaited(AppIconBadgeService.instance.start());
   ShareService.start();
 }
